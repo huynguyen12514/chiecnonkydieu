@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giả Lập Chiếc Nón Kỳ Diệu</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #ffcc00;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-top: 20px;
+            margin-bottom: 10px;
+            text-align: center;
+            width: 100%;
+            font-size: 2.5rem;
+        }
+
+        .main-layout {
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            flex: 1;
+            align-items: center;
+            justify-content: space-around;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 35%;
+            gap: 15px;
+        }
+
+        /* Styling cho menu chọn nón */
+        .wheel-select {
+            padding: 10px 15px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            background-color: #333;
+            color: #ffcc00;
+            border: 2px solid #ffcc00;
+            outline: none;
+            cursor: pointer;
+            width: 100%;
+            max-width: 250px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 580px; 
+            height: 580px;
+            max-width: 90vw;
+            max-height: 90vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 25px rgba(255,255,255,0.1), 0 0 50px rgba(0,0,0,0.8);
+            transition: transform 20s cubic-bezier(0.1, 0.8, 0.1, 1); 
+        }
+
+        .pointer {
+            position: absolute;
+            left: -45px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 75px;
+            height: 36px;
+            z-index: 10;
+            filter: drop-shadow(3px 4px 6px rgba(0, 0, 0, 0.7));
+        }
+
+        .pointer::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 45px;
+            height: 16px;
+            background: linear-gradient(180deg, #ffe066 0%, #ff9900 50%, #cc6600 100%);
+            border: 2px solid #fff;
+            border-right: none;
+            border-radius: 8px 0 0 8px;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        .pointer::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 18px solid transparent;
+            border-bottom: 18px solid transparent;
+            border-left: 32px solid #ffcc00;
+            filter: drop-shadow(2px 0 1px #ffffff);
+        }
+
+        .spin-btn {
+            padding: 18px 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #000;
+            background-color: #ffcc00;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 204, 0, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .spin-btn:hover {
+            background-color: #ffe066;
+            transform: scale(1.05);
+        }
+
+        .spin-btn:disabled {
+            background-color: #555;
+            color: #888;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .status-text {
+            margin-top: 10px;
+            font-size: 1.3rem;
+            color: #ffcc00;
+            min-height: 40px;
+            text-align: center;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8rem; margin-top: 15px; }
+            .main-layout { flex-direction: column-reverse; justify-content: center; gap: 30px; padding: 10px; }
+            .control-panel { width: 100%; }
+            .wheel-container { width: 360px; height: 360px; }
+            .pointer { left: -30px; width: 55px; height: 26px; }
+            .pointer::before { width: 32px; height: 12px; }
+            .pointer::after { border-top: 13px solid transparent; border-bottom: 13px solid transparent; border-left: 24px solid #ffcc00; }
+            .spin-btn { padding: 14px 40px; font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CHIẾC NÓN KỲ DIỆU</h1>
+
+    <div class="main-layout">
+        <!-- BÊN TRÁI -->
+        <div class="control-panel">
+            <select id="wheel-select" class="wheel-select" onchange="changeWheel(this.value)">
+                <option value="0">Nón 1 (24 ô)</option>
+                <option value="1">Nón Vòng đặc biệt</option>
+            </select>
+
+            <button id="spin-btn" class="spin-btn" onclick="spinWheel()">QUAY</button>
+            <div id="status" class="status-text">Bấm nút để bắt đầu lượt quay!</div>
+        </div>
+
+        <!-- BÊN PHẢI -->
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <img id="wheel" class="wheel" src="anh/non1.webp" alt="Chiếc nón kỳ diệu">
+        </div>
+    </div>
+
+    <script>
+        const wheel = document.getElementById('wheel');
+        const spinBtn = document.getElementById('spin-btn');
+        const statusText = document.getElementById('status');
+        const wheelSelect = document.getElementById('wheel-select');
+
+        const spinSound = new Audio('nhac/nhacquaynon.mp3');     
+        const winSound = new Audio('nhac/trung_thuong.mp3'); 
+
+        // Cấu hình Nón
+        const wheelsConfig = [
+            {
+                image: 'anh/non1.webp', // Nón 1
+                segments: [
+                    "2000 ĐIỂM", "300 ĐIỂM", "CHIA ĐÔI", "700 ĐIỂM", "900 ĐIỂM", "200 ĐIỂM",
+                    "THÊM LƯỢT", "300 ĐIỂM", "600 ĐIỂM", "400 ĐIỂM", "1000 ĐIỂM", "MẤT ĐIỂM",
+                    "800 ĐIỂM", "300 ĐIỂM", "MAY MẮN", "900 ĐIỂM", "MẤT LƯỢT", "400 ĐIỂM",
+                    "1000 ĐIỂM", "700 ĐIỂM", "200 ĐIỂM", "NHÂN ĐÔI", "500 ĐIỂM", "100 ĐIỂM"
+                ]
+            },
+            {
+                image: 'anh/NON 6.png', // Nón Vòng đặc biệt (Đã thêm chữ ĐỒNG)
+                segments: [
+                    "5 TRIỆU ĐỒNG", "10 TRIỆU ĐỒNG", "20 TRIỆU ĐỒNG", "30 TRIỆU ĐỒNG",
+                    "5 TRIỆU ĐỒNG", "10 TRIỆU ĐỒNG", "20 TRIỆU ĐỒNG", "30 TRIỆU ĐỒNG"
+                ]
+            }
+        ];
+
+        let currentWheelIndex = 0;
+        let currentRotation = 0;
+
+        // Đổi nón khi người dùng chọn Dropdown
+        function changeWheel(index) {
+            currentWheelIndex = parseInt(index);
+            const config = wheelsConfig[currentWheelIndex];
+            
+            wheel.src = config.image;
+            
+            // Reset lại góc quay
+            currentRotation = 0;
+            wheel.style.transition = 'none';
+            wheel.style.transform = `rotate(0deg)`;
+            
+            // Trigger reflow để bật lại animation
+            void wheel.offsetWidth; 
+            wheel.style.transition = 'transform 20s cubic-bezier(0.1, 0.8, 0.1, 1)';
+            
+            statusText.style.color = "#ffcc00";
+            statusText.innerText = "Đã đổi nón! Bấm nút để quay.";
+        }
+
+        function spinWheel() {
+            spinBtn.disabled = true;
+            wheelSelect.disabled = true;
+            statusText.style.color = "#aaa";
+            statusText.innerText = "Chiếc nón đang quay...";
+
+            spinSound.currentTime = 0;
+            spinSound.play();
+
+            const randomDegree = Math.floor(Math.random() * 360);
+            const totalSpins = 8 * 360; 
+            
+            currentRotation += totalSpins + randomDegree;
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                spinSound.pause();
+                winSound.currentTime = 0;
+                winSound.play();
+
+                const currentConfig = wheelsConfig[currentWheelIndex];
+                const numSegments = currentConfig.segments.length;
+                const segmentAngle = 360 / numSegments;
+
+                // Tính góc thực tế tại vị trí mũi kim (Kim hướng 9h = 270 độ)
+                const absoluteDegree = currentRotation % 360;
+                let targetDegree = (360 - absoluteDegree + (270 + segmentAngle / 2)) % 360;
+
+                const segmentIndex = Math.floor(targetDegree / segmentAngle);
+                const finalResult = currentConfig.segments[segmentIndex];
+
+                if (["CHIA ĐÔI", "MẤT ĐIỂM", "MẤT LƯỢT"].includes(finalResult)) {
+                    statusText.style.color = "#ff4d4d";
+                    statusText.innerText = `RẤT TIẾC! Bạn quay vào ô: [ ${finalResult} ]`;
+                } else {
+                    statusText.style.color = "#00ffcc";
+                    statusText.innerText = `CHÚC MỪNG! Bạn quay vào ô: [ ${finalResult} ]`;
+                }
+
+                spinBtn.disabled = false;
+                wheelSelect.disabled = false;
+            }, 20000); 
+        }
+    </script>
+</body>
+</html>
