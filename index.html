@@ -179,8 +179,7 @@
         <div class="control-panel">
             <select id="wheel-select" class="wheel-select" onchange="changeWheel(this.value)">
                 <option value="0">Nón 1 (24 ô)</option>
-                <option value="1" selected>Nón 3 (24 ô)</option>
-                <option value="2">Nón Vòng đặc biệt</option>
+                <option value="1">Nón Vòng đặc biệt</option>
             </select>
 
             <button id="spin-btn" class="spin-btn" onclick="spinWheel()">QUAY</button>
@@ -190,7 +189,7 @@
         <!-- BÊN PHẢI -->
         <div class="wheel-container">
             <div class="pointer"></div>
-            <img id="wheel" class="wheel" src="anh/non3.png" alt="Chiếc nón kỳ diệu">
+            <img id="wheel" class="wheel" src="anh/non1.webp" alt="Chiếc nón kỳ diệu">
         </div>
     </div>
 
@@ -215,16 +214,7 @@
                 ]
             },
             {
-                image: 'anh/non3.png', // Nón 3
-                segments: [
-                    "MẤT ĐIỂM", "600 ĐIỂM", "400 ĐIỂM", "300 ĐIỂM", "GẤP ĐÔI", "800 ĐIỂM",
-                    "700 ĐIỂM", "300 ĐIỂM", "MAY MẮN", "600 ĐIỂM", "100 ĐIỂM", "300 ĐIỂM",
-                    "MẤT ĐIỂM", "600 ĐIỂM", "300 ĐIỂM", "CHIA ĐÔI", "500 ĐIỂM", "800 ĐIỂM",
-                    "MẤT LƯỢT", "400 ĐIỂM", "300 ĐIỂM", "THÊM LƯỢT", "500 ĐIỂM", "900 ĐIỂM"
-                ]
-            },
-            {
-                image: 'anh/NON 6.png', // Nón Vòng đặc biệt
+                image: 'anh/NON 6.png', // Nón Vòng đặc biệt (Đã thêm chữ ĐỒNG)
                 segments: [
                     "5 TRIỆU ĐỒNG", "10 TRIỆU ĐỒNG", "20 TRIỆU ĐỒNG", "30 TRIỆU ĐỒNG",
                     "5 TRIỆU ĐỒNG", "10 TRIỆU ĐỒNG", "20 TRIỆU ĐỒNG", "30 TRIỆU ĐỒNG"
@@ -232,7 +222,7 @@
             }
         ];
 
-        let currentWheelIndex = 1; // Mặc định Nón 3
+        let currentWheelIndex = 0;
         let currentRotation = 0;
 
         // Đổi nón khi người dùng chọn Dropdown
@@ -279,11 +269,9 @@
                 const numSegments = currentConfig.segments.length;
                 const segmentAngle = 360 / numSegments;
 
-                // Tính góc thực tế tại vị trí mũi kim (Kim đặt ở vị trí 9 giờ = góc 270 độ)
+                // Tính góc thực tế tại vị trí mũi kim (Kim hướng 9h = 270 độ)
                 const absoluteDegree = currentRotation % 360;
-                
-                // Đã chỉnh sửa: Dùng góc 270 chuẩn không cộng nửa ô để khi kim chớm qua ranh giới vẫn tính điểm ô cũ
-                let targetDegree = (360 - absoluteDegree + 270) % 360;
+                let targetDegree = (360 - absoluteDegree + (270 + segmentAngle / 2)) % 360;
 
                 const segmentIndex = Math.floor(targetDegree / segmentAngle);
                 const finalResult = currentConfig.segments[segmentIndex];
