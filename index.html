@@ -21,7 +21,7 @@
   button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; color: #fff; }
   button:disabled { cursor: default; }
   button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  .rounds { display: flex; gap: 8px; }
+  .rounds { flex-wrap: wrap; justify-content: center; display: flex; gap: 8px; }
   .rounds button { padding: 8px 18px; background: #333; }
   .rounds button[aria-pressed="true"] { background: #ffd400; color: #000; }
   #spin { width: min(94vw, 420px); height: 58px; font-size: 20px; background: #e8253a; }
@@ -35,6 +35,16 @@
   .choices button:disabled { background: #444; }
   .choices button.picked { background: #ffd400; color: #000; }
   #result { min-height: 1.5em; font-size: 22px; color: #ffd400; text-align: center; }
+  /* Máy tính: nút bên trái, nón bên phải */
+  @media (min-width: 900px) {
+    body { display: grid; grid-template-columns: minmax(320px, 420px) auto; grid-template-rows: 1fr auto auto auto 1fr;
+           grid-template-areas: ". stage" "rounds stage" "result stage" "spin stage" ". stage";
+           justify-content: center; align-content: stretch; column-gap: 48px; row-gap: 16px; padding: 16px 32px; }
+    .rounds { grid-area: rounds; justify-content: center; }
+    #result { grid-area: result; line-height: 1.4; }
+    #spin { grid-area: spin; justify-self: center; width: 100%; }
+    .stage { grid-area: stage; align-self: center; width: min(calc(100vh - 32px), calc(100vw - 480px)); }
+  }
 </style>
 </head>
 <body>
@@ -42,6 +52,7 @@
   <button data-round="1">Vòng 1</button>
   <button data-round="2">Vòng 2</button>
   <button data-round="3">Vòng 3</button>
+  <button data-round="4">Vòng đặc biệt</button>
 </div>
 <div class="stage">
   <div class="disc"><canvas id="wheel" width="1932" height="1932" aria-label="Vòng quay 24 ô"></canvas></div>
@@ -66,8 +77,8 @@ const canvas = $('wheel'), ctx = canvas.getContext('2d');
 const C = 966, R = 861, STEP = Math.PI / 12;
 const SPECIAL = { 1: 'PHẦN THƯỞNG', 2: 'Ô BÍ MẬT' };
 // SỬA TÊN PHẦN THƯỞNG Ở ĐÂY
-const PRIZES = ['Phần thưởng 1', 'Phần thưởng 2', 'Phần thưởng 3'];   // vòng 1
-const SECRETS = ['3 TRIỆU', 'MẤT ĐIỂM'];                              // vòng 2
+const PRIZES = ['Phần thưởng 1', 'Phần thưởng 2', 'Phần thưởng 3', 'Phần thưởng 4', 'Phần thưởng 5', 'Phần thưởng 6', 'Phần thưởng 7'];   // vòng 1
+const SECRETS = ['3 triệu', 'Mất điểm'];                              // vòng 2
 let prizesLeft = [...PRIZES];
 const LIMIT = { 1: 1, 2: 2 };
 const placed = { 1: [], 2: [] };   // vị trí đã khóa của vòng 1 và vòng 2
@@ -89,19 +100,32 @@ function label(text, x, y, size, outline) {
   ctx.fillStyle = '#ed1c24'; ctx.fillText(text, x, y);
 }
 
+// Vòng đặc biệt: 12 ô, ô đầu nằm chính giữa đỉnh
+const BONUS = ['#ed1c24','#e83e8c','#009383','#fbb040','#3395d3','#f7d9e8',
+               '#3395d3','#009383','#ed1c24','#ffed17','#e83e8c','#3395d3']
+  .map((color, i) => [`${(i % 6 + 1) * 5} TRIỆU`, color]);
+const wheel = () => round === 4 ? { slots: BONUS, step: 30, offset: -15 }
+                                : { slots: SLOTS, step: 15, offset: 0 };
+// Ô nằm ở góc màn hình (0° = đỉnh) khi nón đang quay a độ
+const slotUnder = (screen, a) => {
+  const { step, offset } = wheel();
+  return Math.floor((((screen - a - offset) % 360 + 360) % 360) / step);
+};
+
 function draw() {
+  const { slots, step, offset } = wheel(), arc = step * Math.PI / 180;
   circle(C, C, 963, '#e2e2e4');
-  SLOTS.forEach(([original, color], i) => {
+  slots.forEach(([original, color], i) => {
     const text = placed[round]?.includes(i) ? SPECIAL[round] : original;
     ctx.save();
     ctx.translate(C, C);
-    ctx.rotate(i * STEP);
+    ctx.rotate(i * arc + offset * Math.PI / 180);
     ctx.beginPath(); ctx.moveTo(0, 0);
-    ctx.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + STEP);
+    ctx.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + arc);
     ctx.closePath(); ctx.fillStyle = placed[round]?.includes(i) ? '#e00000' : color; ctx.fill();
-    ctx.rotate(STEP / 2);
+    ctx.rotate(arc / 2);
     ctx.textBaseline = 'middle';
-    if (/^\d/.test(text)) {          // số: xếp từng chữ số từ ngoài vào tâm
+    if (/^\d+$/.test(text)) {          // số: xếp từng chữ số từ ngoài vào tâm
       ctx.textAlign = 'center';
       let r = 728;
       [...text].forEach((d, k) => {
@@ -114,7 +138,9 @@ function draw() {
       ctx.rotate(Math.PI / 2);
       ctx.textAlign = 'left';
       ctx.font = "700 92px 'BesleyVN', serif";
-      const size = Math.min(92, 92 * 430 / ctx.measureText(text).width);
+      const big = round === 4;
+      const size = big ? Math.min(120, 92 * 560 / ctx.measureText(text).width)
+                       : Math.min(92, 92 * 430 / ctx.measureText(text).width);
       label(text, 0, 0, size, 12);
     }
     ctx.restore();
@@ -140,11 +166,18 @@ function update() {
   draw();
 }
 
+// Số nguyên ngẫu nhiên 0..n-1 từ bộ sinh mật mã, loại phần dư để chia đều tuyệt đối
+function randomInt(n) {
+  const box = new Uint32Array(1), limit = 4294967296 - (4294967296 % n);
+  do crypto.getRandomValues(box); while (box[0] >= limit);
+  return box[0] % n;
+}
+
 // Xáo trộn ngẫu nhiên (Fisher–Yates)
 function shuffle(list) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -178,9 +211,9 @@ function pickBox(title, items, onPick) {
 
 // Dòng thông báo ô vừa quay vào
 function announce(slot) {
-  const name = placed[round]?.includes(slot) ? SPECIAL[round] : SLOTS[slot][0];
+  const name = placed[round]?.includes(slot) ? SPECIAL[round] : wheel().slots[slot][0];
   const sorry = name === 'MẤT ĐIỂM' || name === 'MẤT LƯỢT' || name === 'CHIA ĐÔI';
-  $('result').textContent = `${sorry ? 'Rất tiếc!' : 'Chúc mừng!'} Bạn đã quay vào ô ${name} `;
+  $('result').textContent = `${sorry ? 'Rất tiếc!' : 'Chúc mừng!'} Bạn đã quay vào ô ${name}`;
 }
 
 function landed(slot) {
@@ -198,8 +231,8 @@ function landed(slot) {
 }
 $('dlg').addEventListener('cancel', e => e.preventDefault());   // không cho tắt bằng Esc
 
-// Ô đang nằm dưới kim (9 giờ = 270°) khi nón quay a độ
-const slotAt = a => Math.floor((((270 - a) % 360 + 360) % 360) / 15);
+// Ô đang nằm dưới kim (9 giờ = 270°)
+const slotAt = a => slotUnder(270, a);
 
 function spin() {
   if (spinning || $('spin').disabled || $('dlg').open) return;
@@ -241,13 +274,13 @@ document.querySelectorAll('[data-round]').forEach(b => b.onclick = () => { round
 
 // Chạm vào ô để đặt, mỗi vòng chỉ đặt được 1 lần
 canvas.parentElement.addEventListener('click', e => {
-  if (spinning || round === 3 || placed[round].length >= LIMIT[round]) return;
+  if (spinning || round >= 3 || placed[round].length >= LIMIT[round]) return;
   const box = canvas.parentElement.getBoundingClientRect();
   const x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
   const d = Math.hypot(x, y) / (box.width / 2);
   if (d > R / C || d < 0.05) return;                 // bỏ qua vành và tâm
   const screen = Math.atan2(x, -y) * 180 / Math.PI;  // 0° ở đỉnh, theo chiều kim đồng hồ
-  const slot = Math.floor((((screen - angle) % 360 + 360) % 360) / 15);
+  const slot = slotUnder(screen, angle);
   if (!placed[round].includes(slot)) placed[round].push(slot);
   update();
 });
