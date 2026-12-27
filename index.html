@@ -116,7 +116,7 @@ const slotUnder = (screen, a) => {
 // Tên ô đặc biệt: phần thưởng giữ nguyên cả 3 vòng, ô bí mật chỉ ở vòng 2
 const opened = new Set();   // ô bí mật đã mở
 function specialAt(slot) {
-  if (round <= 3 && placed[1].includes(slot)) return SPECIAL[1];
+  if (round <= 3 && prizesLeft.length && placed[1].includes(slot)) return SPECIAL[1];
   if (round === 2 && placed[2].includes(slot) && !opened.has(slot)) return SPECIAL[2];
   return null;
 }
@@ -205,11 +205,12 @@ function button(text, onclick) {
   return b;
 }
 
-// Hiện các hộp úp; chọn 1 hộp thì lật tất cả và làm nổi hộp đã chọn
+// Hiện các hộp úp; chọn hộp nào chỉ lật hộp đó
 function pickBox(title, items, onPick) {
   const order = shuffle(items);
   const boxes = order.map((item, i) => button(`Hộp ${i + 1}`, () => {
-    boxes.forEach((b, k) => { b.textContent = order[k]; b.disabled = true; });
+    boxes.forEach(b => { b.disabled = true; });
+    boxes[i].textContent = item;      // chỉ lật hộp đã chọn
     boxes[i].className = 'picked';
     onPick(item);
     $('dlgTitle').textContent = `Bạn nhận được: ${item}`;
