@@ -77,7 +77,7 @@ const canvas = $('wheel'), ctx = canvas.getContext('2d');
 const C = 966, R = 861, STEP = Math.PI / 12;
 const SPECIAL = { 1: 'PHẦN THƯỞNG', 2: 'Ô BÍ MẬT' };
 // SỬA TÊN PHẦN THƯỞNG Ở ĐÂY
-const PRIZES = ['Phần thưởng 1', 'Phần thưởng 2', 'Phần thưởng 3', 'Phần thưởng 4', 'Phần thưởng 5', 'Phần thưởng 6', 'Phần thưởng 7'];   // vòng 1
+const PRIZES = ['Phần thưởng 1', 'Phần thưởng 2', 'Phần thưởng 3', 'Phần thưởng 4', 'Phần thưởng 5', 'Phần thưởng 6', 'Phần thưởng 7'];   // dùng chung cho vòng 1, 2, 3
 const SECRETS = ['3 triệu', 'Mất điểm'];                              // vòng 2
 let prizesLeft = [...PRIZES];
 const LIMIT = { 1: 1, 2: 2 };
@@ -112,17 +112,24 @@ const slotUnder = (screen, a) => {
   return Math.floor((((screen - a - offset) % 360 + 360) % 360) / step);
 };
 
+// Tên ô đặc biệt: phần thưởng giữ nguyên cả 3 vòng, ô bí mật chỉ ở vòng 2
+function specialAt(slot) {
+  if (round <= 3 && placed[1].includes(slot)) return SPECIAL[1];
+  if (round === 2 && placed[2].includes(slot)) return SPECIAL[2];
+  return null;
+}
+
 function draw() {
   const { slots, step, offset } = wheel(), arc = step * Math.PI / 180;
   circle(C, C, 963, '#e2e2e4');
   slots.forEach(([original, color], i) => {
-    const text = placed[round]?.includes(i) ? SPECIAL[round] : original;
+    const text = specialAt(i) || original;
     ctx.save();
     ctx.translate(C, C);
     ctx.rotate(i * arc + offset * Math.PI / 180);
     ctx.beginPath(); ctx.moveTo(0, 0);
     ctx.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + arc);
-    ctx.closePath(); ctx.fillStyle = placed[round]?.includes(i) ? '#e00000' : color; ctx.fill();
+    ctx.closePath(); ctx.fillStyle = specialAt(i) ? '#e00000' : color; ctx.fill();
     ctx.rotate(arc / 2);
     ctx.textBaseline = 'middle';
     if (/^\d+$/.test(text)) {          // số: xếp từng chữ số từ ngoài vào tâm
@@ -211,14 +218,15 @@ function pickBox(title, items, onPick) {
 
 // Dòng thông báo ô vừa quay vào
 function announce(slot) {
-  const name = placed[round]?.includes(slot) ? SPECIAL[round] : wheel().slots[slot][0];
+  const name = specialAt(slot) || wheel().slots[slot][0];
   const sorry = name === 'MẤT ĐIỂM' || name === 'MẤT LƯỢT' || name === 'CHIA ĐÔI';
   $('result').textContent = `${sorry ? 'Rất tiếc!' : 'Chúc mừng!'} Bạn đã quay vào ô ${name}`;
 }
 
 function landed(slot) {
-  if (!placed[round]?.includes(slot)) return;
-  if (round === 1) {
+  const special = specialAt(slot);
+  if (!special) return;
+  if (special === SPECIAL[1]) {
     if (!prizesLeft.length) return popup('Đã hết phần thưởng', [button('Đóng', () => $('dlg').close())]);
     pickBox(`Vui lòng chọn 1 trong ${prizesLeft.length} phần thưởng`, prizesLeft,
             item => prizesLeft.splice(prizesLeft.indexOf(item), 1));
@@ -243,7 +251,10 @@ function spin() {
   music.currentTime = 0;
   // Đợi nhạc bắt đầu rồi mới quay để hai bên khớp nhau
   music.play().catch(() => {}).then(() => {
-    const from = angle, delta = 360 * 14 + Math.random() * 360;
+    const { slots, step, offset } = wheel();
+    const inside = 0.08 + randomInt(1000) / 1000 * 0.84;    // tránh dừng sát vạch
+    const target = 270 - offset - (randomInt(slots.length) + inside) * step;
+    const from = angle, delta = 360 * (12 + randomInt(5)) + (((target - from) % 360) + 360) % 360;
     const duration = 18000 + Math.random() * 1000,   // nón quay 18–19 giây
            start = performance.now();
     requestAnimationFrame(function frame(now) {
@@ -281,7 +292,7 @@ canvas.parentElement.addEventListener('click', e => {
   if (d > R / C || d < 0.05) return;                 // bỏ qua vành và tâm
   const screen = Math.atan2(x, -y) * 180 / Math.PI;  // 0° ở đỉnh, theo chiều kim đồng hồ
   const slot = slotUnder(screen, angle);
-  if (!placed[round].includes(slot)) placed[round].push(slot);
+  if (!placed[1].includes(slot) && !placed[2].includes(slot)) placed[round].push(slot);   // không đặt chồng
   update();
 });
 document.addEventListener('keydown', e => {
