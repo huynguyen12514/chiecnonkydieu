@@ -78,9 +78,10 @@ const C = 966, R = 861, STEP = Math.PI / 12;
 const SPECIAL = { 1: 'PHẦN THƯỞNG', 2: 'Ô BÍ MẬT' };
 // SỬA TÊN PHẦN THƯỞNG Ở ĐÂY
 const PRIZES = ['Phần thưởng 1', 'Phần thưởng 2', 'Phần thưởng 3', 'Phần thưởng 4', 'Phần thưởng 5', 'Phần thưởng 6', 'Phần thưởng 7'];   // dùng chung cho vòng 1, 2, 3
-const SECRETS = ['3 triệu', 'Mất điểm'];                              // vòng 2
+const SECRETS = ['3 triệu', 'Nhân đôi', 'Mất điểm'];                              // vòng 2
 let prizesLeft = [...PRIZES];
-const LIMIT = { 1: 1, 2: 2 };
+let secretsLeft = [...SECRETS];
+const LIMIT = { 1: 1, 2: 3 };
 const placed = { 1: [], 2: [] };   // vị trí đã khóa của vòng 1 và vòng 2
 let round = 1, angle = 0, spinning = false;
 
@@ -113,9 +114,10 @@ const slotUnder = (screen, a) => {
 };
 
 // Tên ô đặc biệt: phần thưởng giữ nguyên cả 3 vòng, ô bí mật chỉ ở vòng 2
+const opened = new Set();   // ô bí mật đã mở
 function specialAt(slot) {
   if (round <= 3 && placed[1].includes(slot)) return SPECIAL[1];
-  if (round === 2 && placed[2].includes(slot)) return SPECIAL[2];
+  if (round === 2 && placed[2].includes(slot) && !opened.has(slot)) return SPECIAL[2];
   return null;
 }
 
@@ -223,6 +225,22 @@ function announce(slot) {
   $('result').textContent = `${sorry ? 'Rất tiếc!' : 'Chúc mừng!'} Bạn đã quay vào ô ${name}`;
 }
 
+// Lần mở 1: chỉ hiện giá trị mở được. Lần mở 2: hiện cả giá trị còn lại, hết ô bí mật
+function openSecret(slot) {
+  popup('Ô bí mật', [button('Mở', () => {
+    const got = secretsLeft.splice(randomInt(secretsLeft.length), 1)[0];
+    opened.add(slot);
+    let message = `Bạn mở được: ${got}`;
+    if (secretsLeft.length === 1) {
+      message += `. Giá trị còn lại: ${secretsLeft.pop()}`;
+      placed[2].forEach(k => opened.add(k));
+    }
+    popup(message, [button('Đóng', () => $('dlg').close())]);
+  })]);
+}
+// Đóng popup thì vẽ lại nón, ô đã mở trở về ô thường
+$('dlg').addEventListener('close', update);
+
 function landed(slot) {
   const special = specialAt(slot);
   if (!special) return;
@@ -233,7 +251,7 @@ function landed(slot) {
   } else {
     popup('Bạn có muốn khám phá ô bí mật không?', [
       button('Không', () => $('dlg').close()),
-      button('Khám phá', () => pickBox('Vui lòng click vào ô', SECRETS, () => {}))
+      button('Khám phá', () => openSecret(slot))
     ]);
   }
 }
